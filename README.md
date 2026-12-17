@@ -217,3 +217,10 @@ Vuelve a desplegar el frontend después de cambiar variables. El backend debe pe
 - No guardes claves secretas en el código, en Netlify ni en variables `VITE_*`.
 - Si una clave secreta se expone, revócala y genera una nueva en Supabase.
 - Mantén las claves del backend únicamente en las variables de entorno de Render.
+
+## Despliegle 
+- Netlify: https://rappidasboard.netlify.app/
+- Render: https://prueba-rappi.onrender.com
+
+## PPT
+- Estan en los archivos del git.
