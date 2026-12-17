@@ -223,4 +223,4 @@ Vuelve a desplegar el frontend después de cambiar variables. El backend debe pe
 - Render: https://prueba-rappi.onrender.com
 
 ## PPT
-- Estan en los archivos del git.
+- Estan en los archivos del git con el .ppt .
