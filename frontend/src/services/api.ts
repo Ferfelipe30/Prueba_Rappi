@@ -44,4 +44,15 @@ export const uploadCsv = async (file: File): Promise<UploadResponse> => {
   return response.data
 }
 
+export const sendMessage = async (question: string): Promise<string> => {
+  const response = await api.post<{ answer: string }>('/api/chat', { question })
+  const answer = response.data?.answer
+
+  if (typeof answer !== 'string' || !answer.trim()) {
+    throw new Error('El servidor devolvió una respuesta de chat inválida.')
+  }
+
+  return answer
+}
+
 export default api
