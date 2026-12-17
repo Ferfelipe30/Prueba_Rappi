@@ -6,6 +6,7 @@ import {
   Settings,
   ChartNoAxesCombined,
   Upload,
+  FileSpreadsheet,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -18,11 +19,8 @@ export default function Sidebar({ active, onChange }: SidebarProps) {
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "chatbot", label: "Asistente IA", icon: MessageSquare },
     { id: "stores", label: "Tiendas", icon: Store },
+    { id: "csv-data", label: "Archivos CSV", icon: FileSpreadsheet },
   ];
-
-  function setView(arg0: string): void {
-    throw new Error("Function not implemented.");
-  }
 
   return (
     <aside className="sidebar">
@@ -69,7 +67,7 @@ export default function Sidebar({ active, onChange }: SidebarProps) {
             <span>Panel de control</span>
           </div>
         </div>
-        <button onClick={() => setView('upload')}>
+        <button className="nav-item" onClick={() => onChange("upload")}>
           <Upload size={18} />
           Cargar archivos CSV
         </button>

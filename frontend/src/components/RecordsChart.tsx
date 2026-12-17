@@ -21,7 +21,7 @@ export default function RecordsChart({ data }: Props) {
     <div className="bg-white p-5 rounded-xl shadow">
 
       <h2 className="text-lg font-bold mb-5">
-        Registros por periodo
+        Registros por archivo
       </h2>
 
       <div className="h-72">

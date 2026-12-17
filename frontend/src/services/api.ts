@@ -22,6 +22,76 @@ export interface UploadResponse {
   filename: string
   total_rows: number
   columns: string[]
+  etl: {
+    column_count: number
+    missing_cells: number
+    duplicate_rows: number
+  }
+}
+
+export interface CsvAnalyticsColumn {
+  name: string
+  type: 'number' | 'date' | 'category' | 'boolean' | 'empty'
+  non_empty: number
+  missing: number
+  unique: number
+  average?: number
+  minimum?: number
+  maximum?: number
+  earliest?: string
+  latest?: string
+}
+
+export interface CsvAnalyticsChart {
+  title: string
+  type: 'bar' | 'pie' | 'line'
+  points: {
+    label: string
+    value: number
+  }[]
+}
+
+export interface CsvAnalytics {
+  etl_version: number
+  row_count: number
+  column_count: number
+  missing_cells: number
+  duplicate_rows: number
+  columns: CsvAnalyticsColumn[]
+  charts: CsvAnalyticsChart[]
+}
+
+export interface CsvAnalyticsResponse {
+  batch_id: number
+  filename: string
+  total_rows: number
+  created_at: string
+  analytics: CsvAnalytics
+}
+
+export interface CsvImport {
+  id: number
+  filename: string
+  total_rows: number
+  status: string
+  created_at: string
+}
+
+export interface CsvRecord {
+  id: number
+  batch_id: number
+  data: Record<string, string | null>
+}
+
+export interface CsvRecordsResponse {
+  total: number
+  records: CsvRecord[]
+}
+
+export interface DashboardSummary {
+  total_imports: number
+  total_rows: number
+  last_import: string | null
 }
 
 // Verificar conexión con el backend
@@ -41,6 +111,36 @@ export const uploadCsv = async (file: File): Promise<UploadResponse> => {
     formData
   )
 
+  return response.data
+}
+
+export const getCsvImports = async (): Promise<CsvImport[]> => {
+  const response = await api.get<{ imports: CsvImport[] }>('/api/imports')
+  return response.data.imports
+}
+
+export const getDashboardSummary = async (): Promise<DashboardSummary> => {
+  const response = await api.get<DashboardSummary>('/api/summary')
+  return response.data
+}
+
+export const getCsvRecords = async (
+  batchId: number,
+  limit: number,
+  offset: number
+): Promise<CsvRecordsResponse> => {
+  const response = await api.get<CsvRecordsResponse>('/api/records', {
+    params: { batch_id: batchId, limit, offset },
+  })
+  return response.data
+}
+
+export const getCsvAnalytics = async (
+  batchId: number
+): Promise<CsvAnalyticsResponse> => {
+  const response = await api.get<CsvAnalyticsResponse>('/api/analytics', {
+    params: { batch_id: batchId },
+  })
   return response.data
 }
 

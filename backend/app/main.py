@@ -4,7 +4,7 @@ import os
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
-from app.routes import uploads, dashboard
+from app.routes import uploads, dashboard, chat, analytics
 
 frontend_origin = os.getenv("FRONTEND_ORIGIN", "").strip().rstrip("/")
 allowed_origins = [
@@ -38,6 +38,18 @@ app.include_router(
     dashboard.router,
     prefix="/api",
     tags=["Dashboard"]
+)
+
+app.include_router(
+    chat.router,
+    prefix="/api",
+    tags=["Asistente"]
+)
+
+app.include_router(
+    analytics.router,
+    prefix="/api",
+    tags=["ETL y analítica"]
 )
 
 @app.get("/")

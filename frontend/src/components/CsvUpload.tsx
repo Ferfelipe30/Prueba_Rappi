@@ -10,7 +10,11 @@ import {
 
 import { uploadCsv } from '../services/api'
 
-export default function CsvUpload() {
+interface CsvUploadProps {
+  onUploaded: () => void
+}
+
+export default function CsvUpload({ onUploaded }: CsvUploadProps) {
   const [file, setFile] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
@@ -52,10 +56,11 @@ export default function CsvUpload() {
       const result = await uploadCsv(file)
 
       setMessage(
-        `${result.message} Se importaron ${result.total_rows} registros.`
+        `${result.message} Se importaron ${result.total_rows} registros y se analizaron ${result.etl.column_count} columnas.`
       )
 
       setFile(null)
+      onUploaded()
 
     } catch (err: any) {
       setError(

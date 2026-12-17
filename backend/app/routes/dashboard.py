@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from app.database import supabase
 
 router = APIRouter()
@@ -36,24 +36,46 @@ def get_summary():
             detail=str(error)
         )
 
+@router.get("/imports")
+def get_imports():
+
+    try:
+        imports = (
+            supabase.table("csv_imports")
+            .select("id, filename, total_rows, status, created_at")
+            .order("created_at", desc=True)
+            .execute()
+        )
+
+        return {"imports": imports.data}
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        ) from error
+
 @router.get("/records")
-def get_records(batch_id: int | None = None):
+def get_records(
+    batch_id: int | None = None,
+    limit: int = Query(50, ge=1, le=500),
+    offset: int = Query(0, ge=0)
+):
 
     try:
         query = (
             supabase.table("csv_import_rows")
-            .select("*")
-            .order("id", desc=True)
-            .limit(100)
+            .select("*", count="exact")
+            .order("id")
         )
 
         if batch_id is not None:
             query = query.eq("batch_id", batch_id)
 
-        result = query.execute()
+        result = query.range(offset, offset + limit - 1).execute()
 
         return {
-            "total": len(result.data),
+            "total": result.count if result.count is not None else len(result.data),
             "records": result.data
         }
 

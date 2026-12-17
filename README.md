@@ -13,9 +13,9 @@ Aplicación web para visualizar indicadores de disponibilidad de tiendas, import
 
 - La interfaz permite cargar archivos CSV de hasta 10 MB.
 - El backend valida los archivos y guarda los registros en Supabase.
-- La página principal del dashboard todavía muestra indicadores de ejemplo; no está conectada a las consultas del backend.
+- El dashboard consulta las importaciones y registros guardados en Supabase, y actualiza sus indicadores después de cada carga exitosa.
 - El backend ofrece endpoints para consultar importaciones y registros.
-- La interfaz del chatbot está creada, pero el backend todavía no implementa `POST /api/chat`. Por ello, el chat no podrá responder hasta que se agregue esa ruta.
+- El asistente local responde preguntas sobre las importaciones, columnas y métricas de los archivos CSV guardados; no envía datos a proveedores externos.
 
 ## Estructura
 
@@ -55,6 +55,7 @@ create table if not exists public.csv_imports (
   filename text not null,
   total_rows integer not null,
   status text not null default 'completed',
+  analytics jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
 
@@ -69,6 +70,15 @@ create table if not exists public.csv_import_rows (
 create index if not exists csv_import_rows_batch_id_idx
   on public.csv_import_rows(batch_id);
 ```
+
+Si las tablas ya existen, aplica esta migración antes de cargar nuevos archivos:
+
+```sql
+alter table public.csv_imports
+  add column if not exists analytics jsonb not null default '{}'::jsonb;
+```
+
+Durante la carga, el ETL conserva las filas originales y guarda en `csv_imports.analytics` el perfil de columnas, calidad de datos y series agregadas. Los archivos antiguos se procesan al solicitar sus análisis por primera vez.
 
 El backend usa una clave secreta de Supabase. Guárdala solo en el entorno del servidor; no la incluyas en el frontend ni en Git.
 
@@ -135,10 +145,24 @@ Abre la URL que muestra Vite, normalmente `http://localhost:5173`.
 | `GET` | `/health` | Comprueba que la API está activa |
 | `POST` | `/api/upload-csv` | Valida y carga un CSV a Supabase |
 | `GET` | `/api/summary` | Devuelve el total de importaciones, filas y fecha de la última importación |
-| `GET` | `/api/records` | Devuelve hasta 100 registros recientes |
-| `GET` | `/api/records?batch_id=ID` | Filtra registros por importación |
+| `GET` | `/api/imports` | Lista los archivos CSV importados |
+| `GET` | `/api/records` | Devuelve registros paginados (50 por defecto; máximo 500) |
+| `GET` | `/api/records?batch_id=ID&limit=50&offset=0` | Filtra y pagina los registros de una importación |
+| `POST` | `/api/chat` | Responde preguntas sobre archivos CSV importados |
+| `GET` | `/api/analytics?batch_id=ID` | Devuelve el perfil ETL y datos para los gráficos de una importación |
 
 La carga de CSV se realiza como `multipart/form-data`, con un campo llamado `file`. Se aceptan archivos `.csv` de hasta 10 MB. Los registros se guardan en `csv_import_rows.data` como JSON.
+En la sección **Archivos CSV** del frontend puedes seleccionar una importación y consultar sus filas en una tabla paginada.
+El asistente analiza el archivo más reciente de forma predeterminada; puedes mencionar el nombre de otro archivo. Admite conteos, nombres de columnas, promedios y valores mayores/menores o frecuentes.
+El dashboard detecta columnas numéricas, fechas y categorías, calcula calidad y duplicados, y genera gráficos de distribuciones, categorías y tendencias temporales cuando los datos lo permiten.
+
+## Validar el backend
+
+Desde `backend`:
+
+```powershell
+python -m unittest discover -s tests
+```
 
 ## Validar el frontend
 

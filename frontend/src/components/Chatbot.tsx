@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import axios from "axios";
 import { Send, Bot, User, Sparkles } from "lucide-react";
 import { sendMessage } from "../services/api";
 
@@ -13,7 +14,7 @@ export default function Chatbot() {
     {
       role: "assistant",
       content:
-        "¡Hola! Soy tu asistente de disponibilidad. Puedes preguntarme sobre el comportamiento histórico de las tiendas.",
+        "¡Hola! Soy tu asistente de datos. Puedo consultar archivos y registros, listar columnas y analizar valores numéricos de los CSV guardados. Si no indicas un archivo, usaré el más reciente.",
     },
   ]);
 
@@ -40,13 +41,15 @@ export default function Chatbot() {
         ...previous,
         { role: "assistant", content: answer },
       ]);
-    } catch {
+    } catch (error: unknown) {
+      const message = axios.isAxiosError<{ detail?: string }>(error)
+        ? error.response?.data?.detail
+        : undefined
       setMessages((previous) => [
         ...previous,
         {
           role: "assistant",
-          content:
-            "No pude conectar con el servidor. Verifica que FastAPI esté funcionando.",
+          content: message || "No pude conectar con el servidor. Verifica que FastAPI esté funcionando.",
         },
       ]);
     } finally {
@@ -61,8 +64,8 @@ export default function Chatbot() {
           <Bot size={24} />
         </div>
         <div>
-          <h3>Asistente de disponibilidad</h3>
-          <span>Consulta tus datos históricos</span>
+          <h3>Asistente de datos CSV</h3>
+          <span>Respuestas calculadas desde tus archivos importados</span>
         </div>
         <Sparkles className="sparkle" />
       </div>
@@ -97,9 +100,9 @@ export default function Chatbot() {
 
       <div className="suggestions">
         {[
-          "¿Cuál es la disponibilidad general?",
-          "¿Qué tiendas tienen menor disponibilidad?",
-          "¿Cómo se comportó la disponibilidad?",
+          "¿Cuántos registros hay en total?",
+          "¿Qué columnas tiene el último archivo?",
+          "¿Cuál es el promedio de una columna numérica?",
         ].map((suggestion) => (
           <button
             key={suggestion}

@@ -1,14 +1,17 @@
 
 import csv
 import io
+import logging
 
 from fastapi import APIRouter, UploadFile, File, HTTPException
 
 from app.database import supabase
+from app.etl import transform_csv_rows
 
 router = APIRouter()
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
+logger = logging.getLogger(__name__)
 
 
 @router.post("/upload-csv")
@@ -110,11 +113,14 @@ async def upload_csv(file: UploadFile = File(...)):
     batch_id = None
 
     try:
+        analytics = transform_csv_rows(rows)
+
         # Crear registro de importación
         result = supabase.table("csv_imports").insert({
             "filename": file.filename,
             "total_rows": len(rows),
-            "status": "completed"
+            "status": "completed",
+            "analytics": analytics,
         }).execute()
 
         batch_id = result.data[0]["id"]
@@ -139,7 +145,12 @@ async def upload_csv(file: UploadFile = File(...)):
             "batch_id": batch_id,
             "filename": file.filename,
             "total_rows": len(rows),
-            "columns": headers
+            "columns": headers,
+            "etl": {
+                "column_count": analytics["column_count"],
+                "missing_cells": analytics["missing_cells"],
+                "duplicate_rows": analytics["duplicate_rows"],
+            }
         }
 
     except Exception as error:
@@ -150,9 +161,25 @@ async def upload_csv(file: UploadFile = File(...)):
                     "id", batch_id
                 ).execute()
             except Exception:
-                pass
+                logger.exception(
+                    "Failed to clean up partial CSV import %s",
+                    batch_id,
+                )
+
+        logger.exception("CSV import failed for %s", file.filename)
+        error_text = str(error).lower()
+        if "analytics" in error_text and (
+            "column" in error_text or "schema cache" in error_text
+        ):
+            detail = (
+                "Falta la columna csv_imports.analytics en Supabase. "
+                "Ejecuta: ALTER TABLE public.csv_imports ADD COLUMN IF NOT EXISTS "
+                "analytics jsonb NOT NULL DEFAULT '{}'::jsonb;"
+            )
+        else:
+            detail = "No fue posible guardar el archivo en Supabase. Revisa el log del backend."
 
         raise HTTPException(
             status_code=500,
-            detail="No fue posible guardar el archivo en Supabase."
+            detail=detail
         ) from error
