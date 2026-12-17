@@ -1,6 +1,5 @@
 
 import { useState } from 'react'
-import axios from 'axios'
 import {
   Upload,
   FileSpreadsheet,
@@ -8,6 +7,8 @@ import {
   AlertCircle,
   X
 } from 'lucide-react'
+
+import { uploadCsv } from '../services/api'
 
 export default function CsvUpload() {
   const [file, setFile] = useState<File | null>(null)
@@ -37,39 +38,30 @@ export default function CsvUpload() {
     setFile(selectedFile)
   }
 
-  const uploadFile = async () => {
+  const handleUpload = async () => {
     if (!file) {
-      setError('Selecciona un archivo CSV primero.')
+      setError('Selecciona un archivo CSV.')
       return
     }
-
-    const formData = new FormData()
-    formData.append('file', file)
 
     try {
       setLoading(true)
       setError('')
       setMessage('')
 
-      const response = await axios.post(
-        'http://localhost:8000/api/upload-csv',
-        formData
-      )
+      const result = await uploadCsv(file)
 
       setMessage(
-        response.data.message || 'Archivo cargado correctamente.'
+        `${result.message} Se importaron ${result.total_rows} registros.`
       )
 
       setFile(null)
-    } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setError(
-          err.response?.data?.detail ||
-          'No fue posible cargar el archivo.'
-        )
-      } else {
-        setError('Ocurrió un error inesperado.')
-      }
+
+    } catch (err: any) {
+      setError(
+        err.response?.data?.detail ||
+        'No fue posible conectar con el backend.'
+      )
     } finally {
       setLoading(false)
     }
@@ -77,17 +69,16 @@ export default function CsvUpload() {
 
   return (
     <div className="upload-page">
+
       <div className="upload-header">
-        <div>
-          <h1>Cargar archivos CSV</h1>
-          <p>
-            Importa archivos para actualizar la información
-            de disponibilidad de las tiendas.
-          </p>
-        </div>
+        <h1>Cargar archivos CSV</h1>
+        <p>
+          Importa información de disponibilidad de las tiendas.
+        </p>
       </div>
 
       <div className="upload-card">
+
         <div className="upload-icon">
           <FileSpreadsheet size={38} />
         </div>
@@ -95,7 +86,7 @@ export default function CsvUpload() {
         <h2>Importar archivo CSV</h2>
 
         <p>
-          Selecciona o arrastra un archivo CSV desde tu computador.
+          Selecciona o arrastra un archivo desde tu computador.
         </p>
 
         <label
@@ -114,19 +105,21 @@ export default function CsvUpload() {
           <Upload size={32} />
 
           <strong>Arrastra tu archivo aquí</strong>
-
           <span>o haz clic para buscarlo</span>
 
           <input
             type="file"
             accept=".csv,text/csv"
             hidden
-            onChange={(e) => selectFile(e.target.files?.[0])}
+            onChange={(e) => {
+              selectFile(e.target.files?.[0])
+              e.currentTarget.value = ''
+            }}
           />
         </label>
 
         <p className="file-help">
-          Formato permitido: CSV · Tamaño máximo: 10 MB
+          Formato CSV · Máximo 10 MB
         </p>
 
         {file && (
@@ -144,7 +137,7 @@ export default function CsvUpload() {
               className="remove-file"
               onClick={() => setFile(null)}
               disabled={loading}
-              aria-label="Quitar archivo"
+              aria-label="Eliminar archivo"
             >
               <X size={20} />
             </button>
@@ -167,11 +160,12 @@ export default function CsvUpload() {
 
         <button
           className="upload-button"
-          onClick={uploadFile}
+          onClick={handleUpload}
           disabled={!file || loading}
         >
-          {loading ? 'Cargando archivo...' : 'Cargar a la base de datos'}
+          {loading ? 'Importando archivo...' : 'Cargar a Supabase'}
         </button>
+
       </div>
     </div>
   )

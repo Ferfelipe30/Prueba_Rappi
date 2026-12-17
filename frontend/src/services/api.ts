@@ -1,33 +1,47 @@
 
-import axios from "axios";
+import axios from 'axios'
 
-interface ImportMetaEnv {
-  readonly VITE_API_URL?: string;
+declare global {
+  interface ImportMetaEnv {
+    readonly VITE_API_URL?: string
+  }
+
+  interface ImportMeta {
+    readonly env: ImportMetaEnv
+  }
 }
-
-interface ImportMeta {
-  readonly env: ImportMetaEnv;
-}
-
-const viteEnv = (import.meta as unknown as { env?: ImportMetaEnv }).env;
 
 const api = axios.create({
-  baseURL: viteEnv?.VITE_API_URL || "http://localhost:8000",
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  timeout: 60000,
+})
 
-export interface ChatResponse {
-  answer: string;
+export interface UploadResponse {
+  message: string
+  batch_id: number
+  filename: string
+  total_rows: number
+  columns: string[]
 }
 
-export async function sendMessage(message: string): Promise<string> {
-  const response = await api.post<ChatResponse>("/api/chat", {
-    message,
-  });
-
-  return response.data.answer;
+// Verificar conexión con el backend
+export const checkBackend = async () => {
+  const response = await api.get('/health')
+  return response.data
 }
 
-export default api;
+// Enviar archivo CSV al backend
+export const uploadCsv = async (file: File): Promise<UploadResponse> => {
+  const formData = new FormData()
+
+  formData.append('file', file)
+
+  const response = await api.post<UploadResponse>(
+    '/api/upload-csv',
+    formData
+  )
+
+  return response.data
+}
+
+export default api

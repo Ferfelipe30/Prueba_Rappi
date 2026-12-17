@@ -5,6 +5,7 @@ import {
   Store,
   Settings,
   ChartNoAxesCombined,
+  Upload,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -18,6 +19,10 @@ export default function Sidebar({ active, onChange }: SidebarProps) {
     { id: "chatbot", label: "Asistente IA", icon: MessageSquare },
     { id: "stores", label: "Tiendas", icon: Store },
   ];
+
+  function setView(arg0: string): void {
+    throw new Error("Function not implemented.");
+  }
 
   return (
     <aside className="sidebar">
@@ -64,6 +69,10 @@ export default function Sidebar({ active, onChange }: SidebarProps) {
             <span>Panel de control</span>
           </div>
         </div>
+        <button onClick={() => setView('upload')}>
+          <Upload size={18} />
+          Cargar archivos CSV
+        </button>
       </div>
     </aside>
   );
